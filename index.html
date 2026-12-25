@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Response Sheet Analyzer — 100% Client-Side</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --card2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --good: #16a34a;
+      --good-bg: #dcfce7;
+      --bad: #dc2626;
+      --bad-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --modal-bg: rgba(15, 23, 42, 0.55);
+      --opt-bg: #f8fafc;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card2: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2a374f;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --good: #22c55e;
+      --good-bg: rgba(34, 197, 94, 0.16);
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.16);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      --modal-bg: rgba(2, 6, 23, 0.78);
+      --opt-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Hind Vadodara', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.55;
+      transition: background 0.25s, color 0.25s;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1140px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 15px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--primary);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+    }
+    .badge-priv {
+      background: var(--good-bg);
+      color: var(--good);
+      border-color: rgba(22, 163, 74, 0.3);
+    }
+    .cand-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(16,185,129,0.12));
+      color: var(--text);
+      border: 1px solid rgba(37,99,235,0.28);
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Tabs & Buttons */
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    button:hover { background: var(--primary-hover); }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button.secondary:hover { filter: brightness(0.96); }
+    button.active-tab {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.icon-btn {
+      padding: 8px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Animated Share Button */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28); }
+      50% { box-shadow: 0 6px 22px rgba(16, 185, 129, 0.55); }
+    }
+    @keyframes shareNudge {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      50% { transform: translateX(2px) rotate(-6deg); }
+    }
+    button.share-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+    button.share-btn:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, #059669, #047857);
+    }
+    button.share-btn:hover .share-svg {
+      animation: shareNudge 0.45s ease-in-out infinite;
+    }
+    .share-svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 32px 18px;
+      text-align: center;
+      background: var(--card2);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.06);
+    }
+    .drop-icon { font-size: 2rem; margin-bottom: 6px; }
+    .dropzone strong { font-size: 1.02rem; }
+    .dropzone p { margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; }
+
+    /* Disabled URL Banner */
+    .url-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .url-row input[type="url"] { flex: 1; min-width: 240px; padding: 10px 12px; }
+    .info-banner {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+    .field label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+    select, input[type="number"], input[type="text"], input[type="url"], textarea {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid rgba(59, 130, 246, 0.4);
+      border-color: var(--primary);
+    }
+    textarea { width: 100%; min-height: 120px; resize: vertical; }
+
+    /* Stats & Donut Layout */
+    .summary-layout {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .summary-layout { grid-template-columns: 1fr; }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .stat .val { font-size: 1.55rem; font-weight: 800; margin-top: 2px; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .warn { color: var(--warn); }
+
+    .donut-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .donut-box canvas { display: block; margin: 0 auto; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; margin-top: 8px; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: var(--card2); position: sticky; top: 0; }
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+
+    /* Search box */
+    .search-input {
+      min-width: 200px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+    }
+
+    /* Question Cards */
+    .q-list { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+    .q-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .q-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .q-text {
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+    .opt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .opt-item {
+      background: var(--opt-bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.89rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .opt-item.opt-correct {
+      background: var(--good-bg);
+      border-color: var(--good);
+      color: var(--good);
+      font-weight: 600;
+    }
+    .opt-item.opt-wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+      color: var(--bad);
+      font-weight: 600;
+    }
+    .opt-tag {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-weight: 700;
+      background: rgba(0,0,0,0.08);
+    }
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .pill-right { background: var(--good-bg); color: var(--good); }
+    .pill-wrong { background: var(--bad-bg); color: var(--bad); }
+    .pill-skip { background: var(--warn-bg); color: var(--warn); }
+    .hidden { display: none !important; }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+      backdrop-filter: blur(4px);
+    }
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+    .modal-icon { font-size: 2.3rem; margin-bottom: 6px; }
+    .modal-box h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
+    .modal-box p { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+    .priv-points, .confirm-meta {
+      text-align: left;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      word-break: break-all;
+    }
+    .priv-points div, .confirm-meta div { margin: 5px 0; }
+    .lang-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .share-preview-wrap {
+      margin: 12px 0;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+    }
+    #shareCanvas { width: 100%; height: auto; display: block; }
+    .share-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    code { background: var(--card2); padding: 1px 6px; border-radius: 5px; font-size: 0.82rem; }
+
+    /* Bar Chart */
+    .bar-chart-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 160px 1fr 64px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+    @media (max-width: 600px) {
+      .bar-row { grid-template-columns: 110px 1fr 54px; }
+    }
+    .bar-track {
+      height: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), #10b981);
+      transition: width 0.45s ease;
+    }
+
+    /* Qualifying Badge & Cutoff Panel */
+    .qual-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+    .qual-status {
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .qual-pass { background: var(--good-bg); color: var(--good); }
+    .qual-fail { background: var(--bad-bg); color: var(--bad); }
+
+    /* Grace / Cancelled Questions Panel */
+    .grace-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .grace-box input { flex: 1; min-width: 220px; }
+
+    /* Theme Chips for Share Card */
+    .theme-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .theme-chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .theme-chip.active {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.14);
+      color: var(--primary);
+    }
+
+    /* PDF / Print Scorecard */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+      header .header-actions, .tabs, .controls, .grace-box, .search-input, button, .modal-overlay, #inputCard, #historyCard { display: none !important; }
+      .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    }
+
+
+    .sec-qual-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .overall-qual-banner {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      text-align: center;
+      border: 1.5px solid transparent;
+    }
+    .overall-qual-banner.pass {
+      background: var(--good-bg);
+      color: var(--good);
+      border-color: var(--good);
+    }
+    .overall-qual-banner.fail {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border-color: var(--bad);
+    }
+
+
+    .meta-line {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: -4px 0 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .meta-chip {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+    .step-list {
+      text-align: left;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      line-height: 1.65;
+    }
+    .step-list div { margin: 4px 0; }
+
+
+    /* Animated Thanks Button */
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+    button.thanks-btn {
+      background: linear-gradient(135deg, #ec4899, #f43f5e);
+      color: #fff;
+      padding: 8px 13px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    button.thanks-btn:hover {
+      background: linear-gradient(135deg, #db2777, #e11d48);
+    }
+    button.thanks-btn:hover .t-icon {
+      animation: heartBeat 0.6s infinite;
+      display: inline-block;
+    }
+    .thanks-toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--good);
+      padding: 12px 18px;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+      font-weight: 600;
+      font-size: 0.9rem;
+      z-index: 10000;
+      display: none;
+    }
+
+
+    /* Gentle Thanks Reminder Popup (after viewing results & scrolling) */
+    .thanks-nudge {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(140px);
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid rgba(236, 72, 153, 0.45);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 9998;
+      max-width: 92vw;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    .thanks-nudge.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .thanks-nudge-text {
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .thanks-nudge-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .thanks-nudge-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nudge-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+    .nudge-close:hover {
+      background: var(--card2);
+      color: var(--text);
+    }
+    @media print {
+      .thanks-nudge { display: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Confirm Before Processing Modal -->
+  <div class="modal-overlay hidden" id="confirmProcessModal">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-icon">🚀</div>
+      <h2>શું તમે આગળ વધવા માંગો છો?</h2>
+      <p>પ્રોસેસ શરૂ કરતા પહેલા માર્કિંગ સિસ્ટમ કન્ફર્મ કરો.</p>
+      <div class="confirm-meta">
+        <div><strong>સ્રોત:</strong> <span id="confirmSourceName">-</span></div>
+        <div><strong>સાઇઝ:</strong> <span id="confirmSize">-</span></div>
+        <div style="margin-top:8px;">
+          <label for="confirmMarkingSelect" style="font-weight:700; display:block; margin-bottom:4px;">માર્કિંગ સિસ્ટમ પસંદ કરો:</label>
+          <select id="confirmMarkingSelect" style="width:100%;">
+            <option value="gsssb">GSSSB / Gujarat Exam (+1 / -0.25)</option>
+            <option value="rrb">RRB / Railway (+1 / -0.333)</option>
+            <option value="ssc">SSC (+2 / -0.50)</option>
+            <option value="no_neg">No Negative Marking (+1 / 0)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="secondary" style="flex:1;" onclick="cancelPendingProcess()">રદ કરો</button>
+        <button style="flex:1.4;" onclick="confirmAndProcess()">હા, આગળ વધો</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How To Save HTML Instructions Modal -->
+  <div class="modal-overlay hidden" id="howToModal">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-icon">📱</div>
+      <h2>.html ફાઇલ કેવી રીતે સેવ કરવી?</h2>
+      <p>મોબાઇલ (Chrome) માં આ 4 સરળ સ્ટેપ ફોલો કરો:</p>
+      <div class="step-list">
+        <div><strong>1.</strong> તમારી આન્સર કીની લિંક બ્રાઉઝરમાં ખોલો.</div>
+        <div><strong>2.</strong> ઉપરના <strong>⋮ (3 ડોટ)</strong> પર ક્લિક કરીને <strong>Download (ડાઉનલોડ આઇકોન)</strong> કરો.</div>
+        <div><strong>3.</strong> ફાઇલનું નામ બહુ મોટું હોય તો <strong>Rename</strong> કરી નાનું કરી દો અને છેલ્લે <code>.html</code> રહે તે ધ્યાન રાખો.</div>
+        <div><strong>4.</strong> હવે એ સેવ કરેલી <code>.html</code> ફાઇલ અહીં અપલોડ કરો.</div>
+      </div>
+      <button style="width:100%; padding:11px; font-size:0.95rem;" onclick="closeHowToModal()">સમજાઈ ગયું</button>
+    </div>
+  </div>
+
+  <!-- Thanks / Feedback Modal -->
+  <div class="modal-overlay hidden" id="thanksModal">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-icon">🙏</div>
+      <h2>આભાર! (Say Thanks)</h2>
+      <p>જો આ ટૂલ તમને કામ લાગ્યું હોય, તો ડેવલોપરને એક નાનો થેન્ક્સ મેસેજ મોકલો!</p>
+      <div class="field" style="text-align:left; margin-bottom:14px;">
+        <label for="thanksMsgInput">તમારો મેસેજ (વૈકલ્પિક)</label>
+        <textarea id="thanksMsgInput" style="min-height:80px;" placeholder="જેમ કે: સરસ ટૂલ છે, ખૂબ કામ લાગ્યું!"></textarea>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="secondary" style="flex:1;" onclick="closeThanksModal()">બંધ કરો</button>
+        <button class="thanks-btn" style="flex:1.4; justify-content:center; border-radius:10px; padding:10px;" onclick="sendThanks()">🙏 થેન્ક્સ મોકલો</button>
+      </div>
+    </div>
+  </div>
+  <div class="thanks-toast" id="thanksToast"></div>
+
+  <!-- Gentle Scroll-Triggered Thanks Reminder -->
+  <div class="thanks-nudge" id="thanksNudge">
+    <div style="font-size:1.5rem;">🙏</div>
+    <div>
+      <div class="thanks-nudge-text">આ ટૂલ તમને કામ લાગ્યું?</div>
+      <div class="thanks-nudge-sub">એક નાનું "OK / Thanks" દબાવી દો!</div>
+    </div>
+    <div class="thanks-nudge-actions">
+      <button class="thanks-btn" style="padding:7px 14px; font-size:0.84rem;" onclick="sendQuickThanks()">OK / Thanks</button>
+      <button class="nudge-close" onclick="dismissThanksNudge()" title="બંધ કરો">✕</button>
+    </div>
+  </div>
+
+  <!-- Privacy First Popup Modal -->
+  <div class="modal-overlay" id="privacyModal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-icon">🔒</div>
+      <h2>તમારો ડેટા સંપૂર્ણ પ્રાઇવેટ છે</h2>
+      <p>આ ટૂલ તમારા પોતાના બ્રાઉઝરમાં જ ચાલે છે — કોઈ સર્વર પર ડેટા અપલોડ થતો નથી.</p>
+      <div class="priv-points">
+        <div>✅ <strong>Zero Server Upload:</strong> ફાઇલ ફક્ત તમારા ડિવાઇસમાં જ વંચાય છે.</div>
+        <div>✅ <strong>ફક્ત તમે જ જોઈ શકો:</strong> સ્કોર અને હિસ્ટ્રી LocalStorage માં જ રહે છે.</div>
+        <div>✅ <strong>સરળ રીત:</strong> ઓફિશિયલ લિંક ખોલી <code>Ctrl + S</code> થી <code>.html</code> સેવ કરી અહીં અપલોડ કરો.</div>
+      </div>
+      <button style="width:100%; padding:11px; font-size:0.95rem;" onclick="closePrivacyModal()">સમજાઈ ગયું, શરૂ કરો</button>
+    </div>
+  </div>
+
+  <!-- Share Result Card Modal (Minimal & Clean) -->
+  <div class="modal-overlay hidden" id="shareModal">
+    <div class="modal-box">
+      <h2>તમારું સ્કોર કાર્ડ શેર કરો</h2>
+      <p>ભાષા પસંદ કરો:</p>
+      <div class="lang-row">
+        <button class="secondary active-tab" id="langGuBtn" onclick="setShareLang('gu')">🇮🇳 ગુજરાતી</button>
+        <button class="secondary" id="langEnBtn" onclick="setShareLang('en')">🌐 English</button>
+      </div>
+      <div class="theme-row">
+        <button class="theme-chip active" id="tc-slate" onclick="setCardTheme('slate')">Clean Slate</button>
+        <button class="theme-chip" id="tc-ocean" onclick="setCardTheme('ocean')">Soft Ocean</button>
+        <button class="theme-chip" id="tc-mint" onclick="setCardTheme('mint')">Fresh Mint</button>
+        <button class="theme-chip" id="tc-dark" onclick="setCardTheme('dark')">Midnight Pro</button>
+      </div>
+      <div class="field" style="text-align:left; margin-bottom:10px;">
+        <label id="shareNameLbl">નામ (કાર્ડ પર બતાવવા માટે)</label>
+        <input type="text" id="shareNameInput" placeholder="તમારું નામ" oninput="drawShareCard()" />
+      </div>
+      <div class="share-preview-wrap">
+        <canvas id="shareCanvas" width="1200" height="680"></canvas>
+      </div>
+      <div class="share-actions">
+        <button class="share-btn" onclick="nativeShareCard()">
+          <svg class="share-svg" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Share Card
+        </button>
+        <button onclick="downloadShareCard()">⬇️ Download PNG</button>
+        <button class="secondary" onclick="copyShareText()">📋 Copy Text</button>
+        <button class="secondary" onclick="closeShareModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Personal Response Sheet Analyzer</h1>
+        <div class="subtitle">Offline Score Checker • ગુજરાતી & English</div>
+      </div>
+      <div class="header-actions">
+        <span class="badge badge-priv">🔒 Private</span>
+        <span class="cand-banner hidden" id="candidateBadge">👤 <span id="candidateNameTop"></span></span>
+        <span class="badge" id="detectedBadge">Ready</span>
+        <button class="thanks-btn" onclick="openThanksModal()"><span class="t-icon">🙏</span> Thanks</button>
+        <button class="secondary icon-btn" onclick="openPrivacyModal()">Privacy</button>
+        <button class="secondary icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+      </div>
+    </header>
+
+    <div class="card" id="inputCard">
+      <div class="tabs">
+        <button class="secondary active-tab" id="tabFile" onclick="switchInput('file')">1. Upload .html File</button>
+        <button class="secondary" id="tabPaste" onclick="switchInput('paste')">2. Paste HTML / Text</button>
+        <button class="secondary" id="tabUrl" onclick="switchInput('url')">3. Auto Link Fetch (Paused)</button>
+      </div>
+
+      <!-- Tab 1: Upload .html File -->
+      <div id="inputFileArea">
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          <div class="drop-icon">📂</div>
+          <strong>સેવ કરેલી Response Sheet (.html) અહીં Drag & Drop કરો</strong>
+          <p>લિંક બ્રાઉઝરમાં ખોલો → <code>Ctrl + S</code> → અહીં અપલોડ કરો.</p>
+          <div style="margin-top:10px;">
+            <button type="button" class="secondary icon-btn" style="font-size:0.8rem; padding:6px 12px;" onclick="event.stopPropagation(); openHowToModal();">📱 .html ફાઇલ કેવી રીતે બનાવવી? (માર્ગદર્શન)</button>
+          </div>
+          <input type="file" id="fileInput" accept=".html,.htm,.txt" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Tab 2: Paste -->
+      <div id="inputPasteArea" class="hidden">
+        <textarea id="pasteBox" placeholder="આન્સર શીટ પેજ પર Ctrl+A અને Ctrl+C કરીને અહીં પેસ્ટ કરો..."></textarea>
+        <div style="margin-top:8px;">
+          <button onclick="requestConfirmProcess(document.getElementById('pasteBox').value, 'Pasted Sheet')">Analyze Pasted Content</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Auto Link Fetch (Paused) -->
+      <div id="inputUrlArea" class="hidden">
+        <div class="info-banner">
+          ⏳ <strong>Auto Link Fetch હાલ પૂરતું બંધ રાખેલ છે:</strong> ઘણા પોર્ટલ સીધું ફેચ બ્લોક કરે છે. કૃપા કરીને <strong>Tab 1 (.html File Upload)</strong> વાપરો.
+        </div>
+        <div class="url-row">
+          <input type="url" id="urlInput" placeholder="https://cdn3.digialm.com/.../response_sheet.html (Disabled)" disabled />
+          <button disabled>Coming Soon</button>
+        </div>
+      </div>
+
+      <!-- Marking Controls -->
+      <div class="controls">
+        <div class="field" style="min-width:210px;">
+          <label>Exam Preset</label>
+          <select id="examPreset" onchange="applyPreset(true)">
+            <option value="auto">Auto-Detect</option>
+            <option value="gsssb">GSSSB / Gujarat — +1 / -0.25</option>
+            <option value="rrb">RRB / Railway — +1 / -0.333</option>
+            <option value="ssc">SSC — +2 / -0.50</option>
+            <option value="no_neg">No Negative — +1 / 0</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Right (+)</label>
+          <input type="number" id="posMarks" step="0.01" value="1" oninput="recalculate()" />
+        </div>
+        <div class="field">
+          <label>Wrong (-)</label>
+          <input type="number" id="negMarks" step="0.001" value="0.25" oninput="recalculate()" />
+        </div>
+        <button onclick="saveHistory()">Save to History</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsArea" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:1.05rem;">Score Summary</strong>
+            <span class="cand-banner hidden" id="candidateSummaryBadge" style="font-size:0.8rem;">👤 <span id="candidateNameSummary"></span></span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="secondary icon-btn" onclick="window.print()">📄 PDF રિપોર્ટ</button>
+            <button class="share-btn" onclick="openShareModal()">
+              <svg class="share-svg" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              શેર કરો / Share Card
+            </button>
+          </div>
+        </div>
+
+        <div class="meta-line hidden" id="examMetaLine">
+          <span class="meta-chip" id="summaryExamNameChip">📝 -</span>
+          <span class="meta-chip" id="summaryExamDateChip">📅 -</span>
+        </div>
+        <div class="summary-layout">
+          <div class="grid">
+            <div class="stat"><div class="label">અટેમ્પ્ટ (Attempted)</div><div class="val" id="sAttempted">0</div></div>
+            <div class="stat"><div class="label">સાચા (Right)</div><div class="val good" id="sRight">0</div></div>
+            <div class="stat"><div class="label">ખોટા (Wrong)</div><div class="val bad" id="sWrong">0</div></div>
+            <div class="stat"><div class="label">બાકી (Skipped)</div><div class="val warn" id="sSkip">0</div></div>
+            <div class="stat"><div class="label">કુલ પ્રશ્નો (Total)</div><div class="val" id="sTotal">0</div></div>
+            <div class="stat" style="border-color: var(--primary);"><div class="label">ફાઇનલ સ્કોર (Score)</div><div class="val" id="sScore" style="color:var(--primary); font-size:1.85rem;">0</div></div>
+          </div>
+          <div class="donut-box">
+            <canvas id="donutCanvas" width="160" height="160"></canvas>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
+              ચોકસાઈ (Accuracy): <strong id="sAcc" style="color:var(--text);">0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 40% Qualifying Cutoff Checker -->
+        <div class="qual-panel">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label for="cutoffPct" style="font-size:0.84rem; font-weight:600;">ક્વોલિફાઇંગ કટઓફ (%):</label>
+            <input type="number" id="cutoffPct" value="40" min="0" max="100" step="1" style="width:74px; padding:5px 8px;" oninput="recalculate()" />
+            <span id="qualDetail" style="font-size:0.84rem; color:var(--muted);"></span>
+          </div>
+          <span id="qualBadge" class="qual-status qual-pass">-</span>
+        </div>
+        <div id="overallQualBanner" class="overall-qual-banner pass hidden"></div>
+
+        <!-- Grace / Cancelled Question IDs -->
+        <div class="grace-box">
+          <label for="graceIdsInput" style="font-size:0.82rem; font-weight:600; color:var(--muted);">રદ / ગ્રેસ પ્રશ્ન ID (કોમાથી અલગ કરો):</label>
+          <input type="text" id="graceIdsInput" placeholder="e.g. 881002, 882005" oninput="applyGraceAndRecalc()" />
+          <select id="graceMode" onchange="applyGraceAndRecalc()" style="padding:7px 10px;">
+            <option value="full">ગ્રેસ માર્ક આપો (+Right)</option>
+            <option value="drop">પ્રશ્ન બાદ કરો (Drop)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Section-wise Breakdown & Accuracy Bar Chart</strong>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Total</th>
+                <th>Right</th>
+                <th>Wrong</th>
+                <th>Skipped</th>
+                <th>Net Score</th>
+                <th>Status (40%)</th>
+              </tr>
+            </thead>
+            <tbody id="sectionBody"></tbody>
+          </table>
+        </div>
+        <div id="accuracyBarChart" class="bar-chart-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong>Question-by-Question Review</strong>
+          <input type="text" id="searchQInput" class="search-input" placeholder="🔍 Q.ID અથવા શબ્દ શોધો..." oninput="renderQuestions()" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div class="tabs" style="margin:0;">
+            <button class="secondary active-tab" onclick="filterQ('all', this)">All</button>
+            <button class="secondary" onclick="filterQ('wrong', this)">Wrong</button>
+            <button class="secondary" onclick="filterQ('right', this)">Right</button>
+            <button class="secondary" onclick="filterQ('skip', this)">Skipped</button>
+          </div>
+          <div class="tabs" style="margin:0;">
+            <button class="secondary active-tab" id="viewCardsBtn" onclick="setViewMode('cards')">Questions + Options</button>
+            <button class="secondary" id="viewTableBtn" onclick="setViewMode('table')">Compact Table</button>
+          </div>
+        </div>
+
+        <div id="qCardsContainer" class="q-list"></div>
+        <div id="qTableContainer" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Section</th>
+                <th>Q. ID</th>
+                <th>Status</th>
+                <th>Chosen</th>
+                <th>Correct</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="qBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local History -->
+    <div class="card" id="historyCard">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Saved Local History</strong>
+        <button class="secondary" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Name</th>
+              <th>Attempted (R / W)</th>
+              <th>Marking</th>
+              <th>Final Score</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      rrb: { pos: 1, neg: 1 / 3 },
+      gsssb: { pos: 1, neg: 0.25 },
+      ssc: { pos: 2, neg: 0.5 },
+      no_neg: { pos: 1, neg: 0 }
+    };
+
+    let parsedQuestions = [];
+    let currentFilter = 'all';
+    let viewMode = 'cards';
+    let shareLang = 'gu';
+    let cardTheme = 'slate';
+    let pendingRaw = '';
+    let pendingSource = '';
+    let extractedCandidateName = '';
+    let extractedExamName = '';
+    let extractedExamDate = '';
+
+    // Theme
+    function initTheme() {
+      const saved = localStorage.getItem('resp_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      document.getElementById('themeBtn').textContent = saved === 'dark' ? '☀️ Light' : '🌙 Dark';
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('resp_theme', next);
+      document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+      if (parsedQuestions.length) drawDonutChart();
+    }
+
+    // Modals
+    function openPrivacyModal() { document.getElementById('privacyModal').classList.remove('hidden'); }
+    function closePrivacyModal() { document.getElementById('privacyModal').classList.add('hidden'); }
+    function openHowToModal() { document.getElementById('howToModal').classList.remove('hidden'); }
+    function closeHowToModal() { document.getElementById('howToModal').classList.add('hidden'); }
+
+    const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzs7glqYZxgHH_YRaHo7wtELxuHKtQXdkNZntOcrueHqRKLE0TihJDItfALtJEEYz8TxQ/exec";
+
+    function showToast(msg) {
+      const t = document.getElementById('thanksToast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    function logToSheet(action, exam, message) {
+      if (!SHEET_WEBAPP_URL) return;
+      try {
+        fetch(SHEET_WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: action || 'Check',
+            exam: exam || '-',
+            message: message || '-'
+          })
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+
+    let thanksSentThisSession = false;
+    let nudgeShownThisSession = false;
+    let nudgeTimer = null;
+
+    function maybeShowThanksNudge() {
+      if (thanksSentThisSession || nudgeShownThisSession) return;
+      const resultsEl = document.getElementById('resultsArea');
+      if (!resultsEl || resultsEl.classList.contains('hidden')) return;
+      if (window.scrollY > 300) {
+        nudgeShownThisSession = true;
+        document.getElementById('thanksNudge').classList.add('show');
+      }
+    }
+
+    function scheduleThanksNudgeFallback() {
+      clearTimeout(nudgeTimer);
+      nudgeTimer = setTimeout(() => {
+        if (!thanksSentThisSession && !nudgeShownThisSession) {
+          const resultsEl = document.getElementById('resultsArea');
+          if (resultsEl && !resultsEl.classList.contains('hidden')) {
+            nudgeShownThisSession = true;
+            document.getElementById('thanksNudge').classList.add('show');
+          }
+        }
+      }, 15000);
+    }
+
+    function dismissThanksNudge() {
+      document.getElementById('thanksNudge').classList.remove('show');
+    }
+
+    function sendQuickThanks() {
+      thanksSentThisSession = true;
+      dismissThanksNudge();
+      logToSheet('Thanks', extractedExamName || '-', 'Quick Thanks (OK)');
+      showToast('🙏 તમારો ખૂબ ખૂબ આભાર! મેસેજ મળી ગયો.');
+    }
+
+    window.addEventListener('scroll', maybeShowThanksNudge, { passive: true });
+
+    function openThanksModal() {
+      document.getElementById('thanksModal').classList.remove('hidden');
+    }
+    function closeThanksModal() {
+      document.getElementById('thanksModal').classList.add('hidden');
+    }
+    function sendThanks() {
+      thanksSentThisSession = true;
+      dismissThanksNudge();
+      const msg = (document.getElementById('thanksMsgInput').value || '').trim() || 'Thanks for this tool!';
+      logToSheet('Thanks', extractedExamName || '-', msg);
+      document.getElementById('thanksMsgInput').value = '';
+      closeThanksModal();
+      showToast('🙏 તમારો ખૂબ ખૂબ આભાર! મેસેજ મળી ગયો.');
+    }
+
+
+    function openShareModal() {
+      if (!parsedQuestions.length) return alert('પહેલા Response Sheet અપલોડ કરો!');
+      document.getElementById('shareModal').classList.remove('hidden');
+      drawShareCard();
+    }
+    function closeShareModal() { document.getElementById('shareModal').classList.add('hidden'); }
+    function setShareLang(lang) {
+      shareLang = lang;
+      document.getElementById('langGuBtn').classList.toggle('active-tab', lang === 'gu');
+      document.getElementById('langEnBtn').classList.toggle('active-tab', lang === 'en');
+      document.getElementById('shareNameLbl').textContent =
+        lang === 'gu' ? 'નામ (કાર્ડ પર બતાવવા માટે)' : 'Name (shown on card)';
+      drawShareCard();
+    }
+
+    function setCardTheme(t) {
+      cardTheme = t;
+      ['slate', 'ocean', 'mint', 'dark'].forEach(k => {
+        const el = document.getElementById('tc-' + k);
+        if (el) el.classList.toggle('active', k === t);
+      });
+      drawShareCard();
+    }
+
+    function applyGraceAndRecalc() {
+      if (parsedQuestions.length) recalculate();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // Minimal, Clean, High-DPI Score Card (Name + Attempted + Right + Wrong + BIG Final Score)
+    function drawShareCard() {
+      const canvas = document.getElementById('shareCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 900, H = 510;
+      ctx.save();
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+      const isGu = shareLang === 'gu';
+      const guFont = "'Hind Vadodara', 'Plus Jakarta Sans', system-ui, sans-serif";
+      const numFont = "'Plus Jakarta Sans', system-ui, sans-serif";
+
+      const name = document.getElementById('shareNameInput').value.trim() || extractedCandidateName || (isGu ? 'ઉમેદવાર' : 'Candidate');
+      const attempted = document.getElementById('sAttempted').textContent;
+      const right = document.getElementById('sRight').textContent;
+      const wrong = document.getElementById('sWrong').textContent;
+      const score = document.getElementById('sScore').textContent;
+
+      const themes = {
+        slate: { g0: '#f1f5f9', g1: '#e2e8f0', g2: '#f8fafc', glow: 'rgba(37,99,235,0.06)', cardBg: '#ffffff', cardStroke: '#cbd5e1', title: '#2563eb', text: '#0f172a', scoreLbl: '#475569', score: '#0f766e', boxBg: '#f8fafc', boxLbl: '#475569', muted: '#64748b', att: '#1d4ed8', rgt: '#15803d', wrg: '#b91c1c' },
+        ocean: { g0: '#e0f2fe', g1: '#dbeafe', g2: '#f0f9ff', glow: 'rgba(14,165,233,0.08)', cardBg: '#ffffff', cardStroke: '#bae6fd', title: '#0369a1', text: '#0c4a6e', scoreLbl: '#334155', score: '#0284c7', boxBg: '#f0f9ff', boxLbl: '#475569', muted: '#475569', att: '#0369a1', rgt: '#15803d', wrg: '#be123c' },
+        mint: { g0: '#ecfdf5', g1: '#d1fae5', g2: '#f0fdf4', glow: 'rgba(16,185,129,0.08)', cardBg: '#ffffff', cardStroke: '#a7f3d0', title: '#047857', text: '#064e3b', scoreLbl: '#334155', score: '#059669', boxBg: '#f0fdf4', boxLbl: '#475569', muted: '#475569', att: '#0f766e', rgt: '#15803d', wrg: '#b91c1c' },
+        dark: { g0: '#0f172a', g1: '#1e293b', g2: '#0f172a', glow: 'rgba(56,189,248,0.12)', cardBg: '#1e293b', cardStroke: '#334155', title: '#38bdf8', text: '#f8fafc', scoreLbl: '#cbd5e1', score: '#34d399', boxBg: '#0f172a', boxLbl: '#94a3b8', muted: '#94a3b8', att: '#60a5fa', rgt: '#4ade80', wrg: '#f87171' }
+      };
+      const t = themes[cardTheme] || themes.slate;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, t.g0);
+      grad.addColorStop(0.55, t.g1);
+      grad.addColorStop(1, t.g2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = t.glow;
+      ctx.beginPath();
+      ctx.arc(W / 2, 230, 210, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = t.cardBg;
+      ctx.strokeStyle = t.cardStroke;
+      ctx.lineWidth = 2;
+      roundRect(ctx, 48, 40, W - 96, H - 80, 28);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = t.title;
+      ctx.font = `600 17px ${guFont}`;
+      ctx.fillText(isGu ? 'સ્કોર કાર્ડ' : 'SCORE CARD', W / 2, 82);
+
+      ctx.fillStyle = t.text;
+      ctx.font = `700 30px ${guFont}`;
+      ctx.fillText(name.slice(0, 34), W / 2, 120);
+
+      // Small/medium Exam Name & Date line (only if present in file)
+      const metaParts = [];
+      if (extractedExamName) metaParts.push(extractedExamName.slice(0, 44));
+      if (extractedExamDate) metaParts.push(extractedExamDate);
+      if (metaParts.length > 0) {
+        ctx.fillStyle = t.muted;
+        ctx.font = `600 15px ${guFont}`;
+        ctx.fillText(metaParts.join('  •  '), W / 2, 150);
+      }
+
+      ctx.fillStyle = t.scoreLbl;
+      ctx.font = `600 18px ${guFont}`;
+      ctx.fillText(isGu ? 'ફાઇનલ સ્કોર' : 'FINAL SCORE', W / 2, 198);
+
+      ctx.fillStyle = t.score;
+      ctx.font = `800 90px ${numFont}`;
+      ctx.fillText(score, W / 2, 282);
+
+      const items = [
+        { lbl: isGu ? 'અટેમ્પ્ટ કર્યા' : 'ATTEMPTED', val: attempted, col: t.att },
+        { lbl: isGu ? 'સાચા જવાબ' : 'RIGHT', val: right, col: t.rgt },
+        { lbl: isGu ? 'ખોટા જવાબ' : 'WRONG', val: wrong, col: t.wrg }
+      ];
+      const boxW = 210, boxH = 96, gap = 26;
+      const totalW = items.length * boxW + (items.length - 1) * gap;
+      const startX = (W - totalW) / 2;
+      const boxY = 324;
+
+      items.forEach((it, i) => {
+        const bx = startX + i * (boxW + gap);
+        ctx.fillStyle = t.boxBg;
+        ctx.strokeStyle = t.cardStroke;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, bx, boxY, boxW, boxH, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = t.boxLbl;
+        ctx.font = `600 15px ${guFont}`;
+        ctx.fillText(it.lbl, bx + boxW / 2, boxY + 34);
+
+        ctx.fillStyle = it.col;
+        ctx.font = `800 38px ${numFont}`;
+        ctx.fillText(it.val, bx + boxW / 2, boxY + 78);
+      });
+
+      // Trust badge footer
+      ctx.fillStyle = t.muted;
+      ctx.font = `500 13px ${guFont}`;
+      ctx.fillText('🔒 Checked Offline • No Data Uploaded', W / 2, 452);
+
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    function getShareText() {
+      const name = document.getElementById('shareNameInput').value.trim() || extractedCandidateName || '';
+      const attempted = document.getElementById('sAttempted').textContent;
+      const right = document.getElementById('sRight').textContent;
+      const wrong = document.getElementById('sWrong').textContent;
+      const score = document.getElementById('sScore').textContent;
+
+      const meta = [extractedExamName, extractedExamDate].filter(Boolean).join(' • ');
+      if (shareLang === 'gu') {
+        return `${name ? `👤 ${name}\n` : ''}${meta ? `📝 ${meta}\n` : ''}🏆 ફાઇનલ સ્કોર: ${score}\nઅટેમ્પ્ટ: ${attempted} | ✅ સાચા: ${right} | ❌ ખોટા: ${wrong}`;
+      }
+      return `${name ? `👤 ${name}\n` : ''}${meta ? `📝 ${meta}\n` : ''}🏆 Final Score: ${score}\nAttempted: ${attempted} | ✅ Right: ${right} | ❌ Wrong: ${wrong}`;
+    }
+
+    function downloadShareCard() {
+      const a = document.createElement('a');
+      a.download = `score-card-${shareLang}.png`;
+      a.href = document.getElementById('shareCanvas').toDataURL('image/png');
+      a.click();
+    }
+
+    async function copyShareText() {
+      try {
+        await navigator.clipboard.writeText(getShareText());
+        alert(shareLang === 'gu' ? 'ટેક્સ્ટ કોપી થઈ ગયો!' : 'Score text copied!');
+      } catch (e) {
+        alert(getShareText());
+      }
+    }
+
+    async function nativeShareCard() {
+      const canvas = document.getElementById('shareCanvas');
+      canvas.toBlob(async blob => {
+        const file = new File([blob], `score-card-${shareLang}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ title: 'Score Card', text: getShareText(), files: [file] });
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+        downloadShareCard();
+        copyShareText();
+      }, 'image/png');
+    }
+
+    // Donut Chart
+    function drawDonutChart() {
+      const canvas = document.getElementById('donutCanvas');
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width, r = 60, cx = size / 2, cy = size / 2;
+      ctx.clearRect(0, 0, size, size);
+
+      const right = parseInt(document.getElementById('sRight').textContent) || 0;
+      const wrong = parseInt(document.getElementById('sWrong').textContent) || 0;
+      const skip = parseInt(document.getElementById('sSkip').textContent) || 0;
+      const total = right + wrong + skip || 1;
+
+      const slices = [
+        { val: right, col: '#16a34a' },
+        { val: wrong, col: '#dc2626' },
+        { val: skip, col: '#d97706' }
+      ];
+
+      let start = -Math.PI / 2;
+      slices.forEach(s => {
+        const angle = (s.val / total) * Math.PI * 2;
+        if (angle > 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, start, start + angle);
+          ctx.strokeStyle = s.col;
+          ctx.lineWidth = 22;
+          ctx.stroke();
+          start += angle;
+        }
+      });
+
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+      ctx.font = "800 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(document.getElementById('sScore').textContent, cx, cy);
+    }
+
+    // Tabs
+    function switchInput(mode) {
+      document.getElementById('inputFileArea').classList.toggle('hidden', mode !== 'file');
+      document.getElementById('inputPasteArea').classList.toggle('hidden', mode !== 'paste');
+      document.getElementById('inputUrlArea').classList.toggle('hidden', mode !== 'url');
+      document.getElementById('tabFile').classList.toggle('active-tab', mode === 'file');
+      document.getElementById('tabPaste').classList.toggle('active-tab', mode === 'paste');
+      document.getElementById('tabUrl').classList.toggle('active-tab', mode === 'url');
+    }
+
+    // File Upload
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById('fileInput').addEventListener('change', e => {
+      if (e.target.files[0]) readFile(e.target.files[0]);
+    });
+
+    function requestConfirmProcess(raw, sourceName) {
+      if (!raw || !raw.trim()) {
+        alert('કૃપા કરીને પહેલા ફાઇલ અપલોડ કરો અથવા ડેટા પેસ્ટ કરો.');
+        return;
+      }
+      pendingRaw = raw;
+      pendingSource = sourceName;
+      document.getElementById('confirmSourceName').textContent = sourceName;
+      document.getElementById('confirmSize').textContent = (new Blob([raw]).size / 1024).toFixed(1) + ' KB';
+      document.getElementById('confirmMarkingSelect').value = detectExamStyle(raw).key;
+      document.getElementById('confirmProcessModal').classList.remove('hidden');
+    }
+    function cancelPendingProcess() {
+      pendingRaw = '';
+      pendingSource = '';
+      document.getElementById('confirmProcessModal').classList.add('hidden');
+      const fi = document.getElementById('fileInput');
+      if (fi) fi.value = '';
+    }
+    function confirmAndProcess() {
+      const chosenPreset = document.getElementById('confirmMarkingSelect').value;
+      document.getElementById('examPreset').value = chosenPreset;
+      applyPreset(false);
+      document.getElementById('confirmProcessModal').classList.add('hidden');
+      if (pendingRaw) {
+        analyzeText(pendingRaw);
+        pendingRaw = '';
+        pendingSource = '';
+      }
+    }
+    function readFile(file) {
+      const reader = new FileReader();
+      reader.onload = ev => requestConfirmProcess(ev.target.result, file.name);
+      reader.readAsText(file);
+    }
+
+    function applyPreset(forceRecalc = false) {
+      const val = document.getElementById('examPreset').value;
+      if (PRESETS[val]) {
+        document.getElementById('posMarks').value = PRESETS[val].pos;
+        document.getElementById('negMarks').value = Number(PRESETS[val].neg.toFixed(4));
+      }
+      if (forceRecalc && parsedQuestions.length) recalculate();
+    }
+
+    function detectExamStyle(rawText) {
+      const headerChunk = rawText.slice(0, 12000).toLowerCase();
+      if (/\bgsssb\b|\bgujarat subordinate\b|\bgpssb\b|\bgprb\b|\bcce\b|\bjunior industries\b|\bsub inspector\b|\btalati\b/i.test(headerChunk)) {
+        return { key: 'gsssb', name: 'GSSSB (+1 / -0.25)' };
+      }
+      if (/\brrb\b|\brailway recruitment board\b|\bcen\s*\d+\/\d+/i.test(headerChunk)) {
+        return { key: 'rrb', name: 'RRB (+1 / -1/3)' };
+      }
+      if (/\bssc\b|\bstaff selection commission\b|\bcombined graduate level\b/i.test(headerChunk)) {
+        return { key: 'ssc', name: 'SSC (+2 / -0.50)' };
+      }
+      return { key: 'gsssb', name: 'Default (+1 / -0.25)' };
+    }
+
+    function cleanHtmlText(el) {
+      if (!el) return '';
+      return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function analyzeText(raw) {
+      const detected = detectExamStyle(raw);
+      document.getElementById('detectedBadge').textContent = detected.name;
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, 'text/html');
+      const questions = [];
+
+      // Candidate Name Extraction
+      extractedCandidateName = '';
+      for (const tr of doc.querySelectorAll('table tr')) {
+        const tds = tr.querySelectorAll('td, th');
+        if (tds.length >= 2) {
+          const k = cleanHtmlText(tds[0]).toLowerCase();
+          if (k.includes('candidate name') || k.includes('participant name') || k === 'name') {
+            const v = cleanHtmlText(tds[1]);
+            if (v && v.length > 1 && v.length < 80) { extractedCandidateName = v; break; }
+          }
+        }
+      }
+      if (!extractedCandidateName) {
+        const m = (doc.body ? doc.body.innerText : raw).match(/(?:Candidate|Participant)\s+Name\s*:?\s*([A-Za-z][A-Za-z .]{1,60})/i);
+        if (m) extractedCandidateName = m[1].trim();
+      }
+      if (extractedCandidateName) {
+        document.getElementById('candidateNameTop').textContent = extractedCandidateName;
+        document.getElementById('candidateBadge').classList.remove('hidden');
+        document.getElementById('candidateNameSummary').textContent = extractedCandidateName;
+        document.getElementById('candidateSummaryBadge').classList.remove('hidden');
+        const sn = document.getElementById('shareNameInput');
+        if (sn) sn.value = extractedCandidateName;
+      } else {
+        document.getElementById('candidateBadge').classList.add('hidden');
+        document.getElementById('candidateSummaryBadge').classList.add('hidden');
+      }
+
+      // Exam Name & Exam Date Extraction from metadata table
+      extractedExamName = '';
+      extractedExamDate = '';
+      for (const tr of doc.querySelectorAll('table tr')) {
+        const tds = tr.querySelectorAll('td, th');
+        if (tds.length >= 2) {
+          const k = cleanHtmlText(tds[0]).toLowerCase();
+          const v = cleanHtmlText(tds[1]);
+          if (!v || v.length < 2) continue;
+          if (!extractedExamName && (k.includes('exam name') || k.includes('subject') || k.includes('post name') || k.includes('test name'))) {
+            if (v.length < 100) extractedExamName = v;
+          }
+          if (!extractedExamDate && (k.includes('exam date') || k.includes('test date') || k === 'date')) {
+            if (v.length < 40) extractedExamDate = v;
+          }
+        }
+      }
+      const metaLine = document.getElementById('examMetaLine');
+      const nameChip = document.getElementById('summaryExamNameChip');
+      const dateChip = document.getElementById('summaryExamDateChip');
+      if (extractedExamName || extractedExamDate) {
+        metaLine.classList.remove('hidden');
+        nameChip.textContent = '📝 ' + (extractedExamName || '-');
+        nameChip.classList.toggle('hidden', !extractedExamName);
+        dateChip.textContent = '📅 ' + (extractedExamDate || '-');
+        dateChip.classList.toggle('hidden', !extractedExamDate);
+      } else {
+        metaLine.classList.add('hidden');
+      }
+
+      // TCS / Digialm Parser
+      const panels = doc.querySelectorAll('.question-pnl');
+      if (panels.length > 0) {
+        let currentSection = 'General';
+        doc.querySelectorAll('.section-lbl, .question-pnl').forEach(el => {
+          if (el.classList.contains('section-lbl')) {
+            currentSection = cleanHtmlText(el);
+            return;
+          }
+          const fullText = el.textContent || '';
+          const qIdMatch = fullText.match(/Question ID\s*:?\s*(\d+)/i);
+          const statusMatch = fullText.match(/Status\s*:?\s*([A-Za-z ]+)/i);
+          const chosenMatch = fullText.match(/Chosen Option\s*:?\s*([0-9A-Da-d\-]+)/i);
+
+          let qText = '';
+          for (const tr of el.querySelectorAll('.questionRowTbl tr')) {
+            const tds = tr.querySelectorAll('td');
+            if (tds.length >= 2) {
+              const firstTxt = cleanHtmlText(tds[0]);
+              if (/^Q\.?\s*\d*/i.test(firstTxt) || firstTxt.includes('Q.')) {
+                const candidate = cleanHtmlText(tds[1]);
+                if (candidate && candidate.length > 1) { qText = candidate; break; }
+              }
+            }
+          }
+          if (!qText) {
+            for (const b of el.querySelectorAll('td.bold')) {
+              if (b.closest('.menu-tbl') || b.classList.contains('rightAns') || b.classList.contains('wrngAns')) continue;
+              const t = cleanHtmlText(b);
+              if (t && !/^(Q\.?\s*\d+|Ans|Question ID|Option|Status|Chosen)/i.test(t) && t.length > 3) { qText = t; break; }
+            }
+          }
+          if (!qText) {
+            const qCell = el.querySelector('.qstn');
+            if (qCell) qText = cleanHtmlText(qCell);
+          }
+
+          const options = [];
+          let correctOpt = '';
+          const optCells = el.querySelectorAll('.rightAns, .wrngAns');
+          if (optCells.length > 0) {
+            optCells.forEach((cell, idx) => {
+              const txt = cleanHtmlText(cell);
+              const m = txt.match(/^([0-9A-Da-d])\.\s*(.*)$/);
+              const key = m ? m[1] : String(idx + 1);
+              const label = m ? m[2] : txt;
+              const isCorrect = cell.classList.contains('rightAns');
+              if (isCorrect) correctOpt = key;
+              options.push({ key, text: label, isCorrect });
+            });
+          } else {
+            const rightEl = el.querySelector('.rightAns');
+            if (rightEl) {
+              const m = rightEl.textContent.trim().match(/^([0-9A-Da-d])\./);
+              correctOpt = m ? m[1] : rightEl.textContent.trim().slice(0, 1);
+            }
+          }
+
+          const qId = qIdMatch ? qIdMatch[1] : String(questions.length + 1);
+          const status = statusMatch ? statusMatch[1].trim() : '';
+          let chosen = chosenMatch ? chosenMatch[1].trim() : '--';
+          if (chosen === '-' || chosen.toLowerCase() === 'not answered') chosen = '--';
+
+          let result = 'skip';
+          if (chosen !== '--' && chosen !== '' && status.toLowerCase() !== 'not answered') {
+            result = (correctOpt && chosen.toUpperCase() === correctOpt.toUpperCase()) ? 'right' : 'wrong';
+          }
+          questions.push({ num: questions.length + 1, section: currentSection, qId, status, chosen, correct: correctOpt || '?', result, text: qText, options });
+        });
+      }
+
+      if (questions.length === 0) {
+        alert('આ ફાઇલમાં Question ID કે Chosen Option મળ્યા નથી. ઓફિશિયલ Response Sheet ની .html ફાઇલ અપલોડ કરો.');
+        return;
+      }
+
+      parsedQuestions = questions;
+      document.getElementById('resultsArea').classList.remove('hidden');
+      recalculate();
+      logToSheet('Check', extractedExamName || detected.name, '-');
+      scheduleThanksNudgeFallback();
+    }
+
+    function recalculate() {
+      const pos = parseFloat(document.getElementById('posMarks').value) || 0;
+      const neg = parseFloat(document.getElementById('negMarks').value) || 0;
+      const graceRaw = (document.getElementById('graceIdsInput').value || '');
+      const graceSet = new Set(graceRaw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean));
+      const graceMode = document.getElementById('graceMode').value;
+
+      let right = 0, wrong = 0, skip = 0, dropped = 0, effectiveTotal = 0;
+      const secMap = {};
+
+      parsedQuestions.forEach(q => {
+        if (!secMap[q.section]) secMap[q.section] = { total: 0, right: 0, wrong: 0, skip: 0 };
+        const isGrace = graceSet.has(String(q.qId).trim());
+        if (isGrace && graceMode === 'drop') {
+          dropped++;
+          return;
+        }
+        effectiveTotal++;
+        secMap[q.section].total++;
+        if (isGrace && graceMode === 'full') {
+          right++; secMap[q.section].right++;
+        } else if (q.result === 'right') {
+          right++; secMap[q.section].right++;
+        } else if (q.result === 'wrong') {
+          wrong++; secMap[q.section].wrong++;
+        } else {
+          skip++; secMap[q.section].skip++;
+        }
+      });
+
+      const attempted = right + wrong;
+      const acc = attempted ? ((right / attempted) * 100).toFixed(1) : '0.0';
+      const score = (right * pos) - (wrong * neg);
+      const maxMarks = effectiveTotal * pos;
+
+      document.getElementById('sTotal').textContent = effectiveTotal;
+      document.getElementById('sAttempted').textContent = attempted;
+      document.getElementById('sRight').textContent = right;
+      document.getElementById('sWrong').textContent = wrong;
+      document.getElementById('sSkip').textContent = skip;
+      document.getElementById('sAcc').textContent = `${acc}%`;
+      document.getElementById('sScore').textContent = score.toFixed(2);
+
+      // Section-wise 40% Qualifying Cutoff Check (GSSSB Rule: Must pass EACH section >= cutoffPct)
+      const cutoffPct = parseFloat(document.getElementById('cutoffPct').value) || 0;
+      let allSectionsPassed = true;
+      let failedSections = [];
+
+      document.getElementById('sectionBody').innerHTML = Object.entries(secMap).map(([sec, s]) => {
+        const sScore = (s.right * pos) - (s.wrong * neg);
+        const sMax = s.total * pos;
+        const sReq = (sMax * cutoffPct) / 100;
+        const sPass = sMax > 0 && sScore >= sReq;
+        if (!sPass) {
+          allSectionsPassed = false;
+          failedSections.push(sec);
+        }
+        const statusPill = sPass
+          ? `<span class="sec-qual-pill qual-pass">✅ Qualified</span>`
+          : `<span class="sec-qual-pill qual-fail">❌ Not Qualified</span>`;
+        return `<tr>
+          <td>${escapeHtml(sec)}</td>
+          <td>${s.total}</td>
+          <td class="good">${s.right}</td>
+          <td class="bad">${s.wrong}</td>
+          <td class="warn">${s.skip}</td>
+          <td><strong>${sScore.toFixed(2)}</strong> / ${sMax.toFixed(0)} <span style="font-size:0.75rem; color:var(--muted);">(જરૂરી: ${sReq.toFixed(2)})</span></td>
+          <td>${statusPill}</td>
+        </tr>`;
+      }).join('');
+
+      const qualBadge = document.getElementById('qualBadge');
+      const qualDetail = document.getElementById('qualDetail');
+      const overallBanner = document.getElementById('overallQualBanner');
+      const secCount = Object.keys(secMap).length;
+      if (maxMarks > 0 && secCount > 0) {
+        overallBanner.classList.remove('hidden');
+        if (allSectionsPassed) {
+          qualBadge.className = 'qual-status qual-pass';
+          qualBadge.textContent = '✅ Qualified';
+          qualDetail.textContent = `તમામ ${secCount} સેક્શનમાં ${cutoffPct}%+ માર્ક્સ છે.`;
+          overallBanner.className = 'overall-qual-banner pass';
+          overallBanner.textContent = `✅ QUALIFIED — તમામ સેક્શનમાં ${cutoffPct}% થી વધુ માર્ક્સ છે (Final ગણતરી માટે પાત્ર)`;
+        } else {
+          qualBadge.className = 'qual-status qual-fail';
+          qualBadge.textContent = '❌ Not Qualified';
+          qualDetail.textContent = `${failedSections.length} સેક્શનમાં ${cutoffPct}% થી ઓછા માર્ક્સ છે.`;
+          overallBanner.className = 'overall-qual-banner fail';
+          overallBanner.textContent = `❌ NOT QUALIFIED — ${failedSections.join(', ')} માં ${cutoffPct}% માર્ક્સ પૂરા નથી થયા`;
+        }
+      }
+
+      // Section Accuracy Bar Chart
+      const barWrap = document.getElementById('accuracyBarChart');
+      barWrap.innerHTML = Object.entries(secMap).map(([sec, s]) => {
+        const sAtt = s.right + s.wrong;
+        const sAcc = sAtt ? ((s.right / sAtt) * 100) : 0;
+        return `<div class="bar-row">
+          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600;" title="${escapeHtml(sec)}">${escapeHtml(sec)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${sAcc.toFixed(1)}%;"></div></div>
+          <div style="text-align:right; font-weight:700;">${sAcc.toFixed(1)}%</div>
+        </div>`;
+      }).join('');
+
+      drawDonutChart();
+      renderQuestions();
+    }
+
+    function filterQ(mode, btn) {
+      currentFilter = mode;
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active-tab'));
+      btn.classList.add('active-tab');
+      renderQuestions();
+    }
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('viewCardsBtn').classList.toggle('active-tab', mode === 'cards');
+      document.getElementById('viewTableBtn').classList.toggle('active-tab', mode === 'table');
+      document.getElementById('qCardsContainer').classList.toggle('hidden', mode !== 'cards');
+      document.getElementById('qTableContainer').classList.toggle('hidden', mode !== 'table');
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderQuestions() {
+      const qSearch = (document.getElementById('searchQInput').value || '').toLowerCase().trim();
+      const filtered = parsedQuestions.filter(q => {
+        if (currentFilter !== 'all' && q.result !== currentFilter) return false;
+        if (!qSearch) return true;
+        return q.qId.toLowerCase().includes(qSearch) || (q.text || '').toLowerCase().includes(qSearch) || q.section.toLowerCase().includes(qSearch);
+      });
+
+      const cardsEl = document.getElementById('qCardsContainer');
+      if (filtered.length === 0) {
+        cardsEl.innerHTML = '<div style="color:var(--muted); padding:10px;">કોઈ પ્રશ્ન મળ્યો નથી.</div>';
+      } else {
+        cardsEl.innerHTML = filtered.map(q => {
+          const pill = q.result === 'right'
+            ? '<span class="pill pill-right">Right</span>'
+            : q.result === 'wrong'
+            ? '<span class="pill pill-wrong">Wrong</span>'
+            : '<span class="pill pill-skip">Skipped</span>';
+
+          const optsHtml = (q.options && q.options.length > 0)
+            ? `<div class="opt-grid">` + q.options.map(o => {
+                const isChosen = q.chosen !== '--' && o.key.toUpperCase() === q.chosen.toUpperCase();
+                let cls = 'opt-item', tag = '';
+                if (o.isCorrect) { cls += ' opt-correct'; tag = isChosen ? '<span class="opt-tag">Your Correct</span>' : '<span class="opt-tag">Correct</span>'; }
+                else if (isChosen) { cls += ' opt-wrong'; tag = '<span class="opt-tag">Your Choice</span>'; }
+                return `<div class="${cls}"><span><strong>${escapeHtml(o.key)}.</strong> ${escapeHtml(o.text)}</span>${tag}</div>`;
+              }).join('') + `</div>`
+            : `<div style="font-size:0.84rem; color:var(--muted);">Chosen: <strong>${escapeHtml(q.chosen)}</strong> | Correct: <strong>${escapeHtml(q.correct)}</strong></div>`;
+
+          return `<div class="q-card">
+            <div class="q-head">
+              <span><strong>Q.${q.num}</strong> • ${escapeHtml(q.section)} • ID: ${escapeHtml(q.qId)}</span>
+              ${pill}
+            </div>
+            ${q.text ? `<div class="q-text">${escapeHtml(q.text)}</div>` : ''}
+            ${optsHtml}
+          </div>`;
+        }).join('');
+      }
+
+      document.getElementById('qBody').innerHTML = filtered.map(q => {
+        const pill = q.result === 'right'
+          ? '<span class="pill pill-right">Right</span>'
+          : q.result === 'wrong'
+          ? '<span class="pill pill-wrong">Wrong</span>'
+          : '<span class="pill pill-skip">Skipped</span>';
+        return `<tr>
+          <td>${q.num}</td>
+          <td>${escapeHtml(q.section)}</td>
+          <td>${escapeHtml(q.qId)}</td>
+          <td>${escapeHtml(q.status || '-')}</td>
+          <td>${escapeHtml(q.chosen)}</td>
+          <td>${escapeHtml(q.correct)}</td>
+          <td>${pill}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function saveHistory() {
+      if (!parsedQuestions.length) return alert('પહેલા Response Sheet અપલોડ કરો!');
+      const list = JSON.parse(localStorage.getItem('resp_analyzer_history') || '[]');
+      list.unshift({
+        date: new Date().toLocaleDateString(),
+        name: extractedCandidateName || 'Candidate',
+        rws: `${document.getElementById('sAttempted').textContent} (${document.getElementById('sRight').textContent} / ${document.getElementById('sWrong').textContent})`,
+        marking: `+${document.getElementById('posMarks').value} / -${document.getElementById('negMarks').value}`,
+        score: document.getElementById('sScore').textContent
+      });
+      localStorage.setItem('resp_analyzer_history', JSON.stringify(list.slice(0, 30)));
+      renderHistory();
+    }
+    function renderHistory() {
+      const list = JSON.parse(localStorage.getItem('resp_analyzer_history') || '[]');
+      document.getElementById('historyBody').innerHTML = list.length
+        ? list.map(i => `<tr><td>${i.date}</td><td>${escapeHtml(i.name)}</td><td>${i.rws}</td><td>${i.marking}</td><td><strong>${i.score}</strong></td></tr>`).join('')
+        : '<tr><td colspan="5" style="color:var(--muted);">હજુ કોઈ રેકોર્ડ નથી.</td></tr>';
+    }
+    function clearHistory() {
+      localStorage.removeItem('resp_analyzer_history');
+      renderHistory();
+    }
+
+    initTheme();
+    renderHistory();
+  </script>
+</body>
+</html>
